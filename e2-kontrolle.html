@@ -7,16 +7,21 @@
 <script src="engine.js"></script><script>
 starte({titel:"Kontrolle E2 Taschenlampe",aufgaben:[
  {id:"a",nr:"a)",typ:"offen",text:"Welchen Weg nimmt der Strom? Vergleiche mit deiner Zeichnung.",
-  loesung:"Vom Pluspol der vorderen Batterie in das Lämpchen (5), aus dem Lämpchen in den Metallstreifen (3), über den Schalter zur Feder (2), von der Feder in den Minuspol der hinteren Batterie – und durch beide Batterien zurück. Ein geschlossener Kreis."},
+  loesung:"Von einem Pol der Batterien über die Feder (2) und den Metallstreifen (3) mit dem Schalter zum Lämpchen (5) – und vom Lämpchen zurück zum anderen Pol. Ein geschlossener Kreis: Kein Teil darf fehlen."},
  {id:"b",nr:"b)",typ:"tab",text:"Leiter oder Isolator?",spalten:["Leiter","Isolator"],
   zeilen:[["1 Gehäuse",1],["2 Feder",0],["3 Metallstreifen",0],["4 Schalterknopf",1]],
   tipp:"Leiter sind Metalle (und Kohle). Kunststoff ist ein Isolator."},
- {id:"c",nr:"c)",typ:"mc",text:"Was macht der Schalter mit dem Stromkreis?",
-  opts:["Er öffnet und schließt den Stromkreis.","Er speichert Strom.","Er macht den Strom stärker."],richtig:0,
-  tipp:"Was passiert mit dem Kreis, wenn der Schalter auf AUS steht?",loesung:"Auf AUS ist der Kreis unterbrochen – die Lampe leuchtet nicht."},
- {id:"d",nr:"d)",typ:"offen",text:"Ben sagt: „Der Strom kommt aus beiden Polen und trifft sich im Lämpchen.“ Hat Ben recht?",
-  loesung:"Ben hat nicht recht. Der Strom fließt im Kreis: aus einem Pol durch das Lämpchen zum anderen Pol zurück – er trifft sich nicht."},
- {id:"e",nr:"e)",typ:"offen",text:"Die Taschenlampe leuchtet nicht, obwohl die Batterien neu sind. Zwei mögliche Gründe?",
-  loesung:"Zum Beispiel: Der Schalter steht auf AUS. Das Lämpchen ist durchgebrannt (Glühdraht gerissen). Ein Kontakt (Feder, Metallstreifen) berührt nicht. In jedem Fall ist der Stromkreis nicht richtig geschlossen."}
+ {id:"c",nr:"c)",typ:"tab",text:"Leitet das?",spalten:["leitet","leitet nicht"],
+  zeilen:[["2-Euro-Münze",0],["Bleistiftmine",0],["Radiergummi",1],["Glasmurmel",1],["Teelöffel aus Edelstahl",0]],
+  tipp:"Woraus ist der Gegenstand? Metall und Kohle (Graphit in der Bleistiftmine) leiten, Kunststoff und Glas nicht.",
+  loesung:"Münze und Löffel: Metall. Bleistiftmine: Kohle (Graphit). Radiergummi: Kunststoff. Murmel: Glas."},
+ {id:"d",nr:"d)",typ:"tab",text:"Welches Lämpchen leuchtet?",spalten:["leuchtet","leuchtet nicht"],
+  zeilen:[["Bild 1",1],["Bild 2",0],["Bild 3",1],["Bild 4",1]],
+  tipp:"Prüfe bei jedem Bild: Ist jedes Drahtende abisoliert? Geht ein Draht zum Gewinde und einer zum Fußkontakt? Ist ein Isolator im Kreis?",
+  loesung:"Nur Bild 2 leuchtet. Bild 1: Der Draht am Fußkontakt ist nicht abisoliert. Bild 3: Beide Drähte sind am Gewinde – der Fußkontakt fehlt. Bild 4: Holz ist ein Isolator, der Kreis ist unterbrochen."},
+ {id:"e",nr:"e)",typ:"offen",text:"Schalter: Warum ist der Knopf aus Kunststoff und der Kontakt darunter aus Metall?",
+  loesung:"Der Kontakt aus Metall ist ein Leiter: Wird er gedrückt, schließt er den Stromkreis. Der Knopf aus Kunststoff ist ein Isolator: Man drückt den Kontakt, ohne selbst in den Stromkreis zu geraten."},
+ {id:"f",nr:"◆",typ:"offen",text:"Warum leitet die Feder, das Gehäuse aber nicht? Erkläre mit den freien Elektronen.",
+  loesung:"In der Stahlfeder (Metall) gibt es freie Elektronen, die sich leicht bewegen können – sie leitet. Im Kunststoff-Gehäuse sind die Elektronen fest an ihre Atome gebunden – es leitet nicht."}
 ]});
 </script></body></html>
