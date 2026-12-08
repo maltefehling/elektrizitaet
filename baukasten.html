@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baukasten-Check</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.werkzeuge{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.stein{border:2px solid var(--line);background:#fff;border-radius:12px;padding:4px;width:84px;min-height:96px;display:flex;flex-direction:column;align-items:center;font-size:.78rem;line-height:1.15;color:var(--ink)}
+.stein svg{width:62px;height:62px}
+.stein.gew{border-color:var(--blue);background:#EEF4FC;box-shadow:0 0 0 2px var(--blue)}
+.modus{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.modus button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;min-height:44px}
+.modus button.gew{border-color:var(--ink);background:var(--ink);color:#fff}
+#feld{display:grid;gap:0;background:#EDEFF4;border:2px solid var(--line);border-radius:14px;padding:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.zelle{aspect-ratio:1;position:relative;border:1px dashed #D3D8E2}
+.zelle svg{position:absolute;inset:0;width:100%;height:100%}
+#ampel{border-radius:14px;padding:12px 16px;margin:12px 0;font-weight:600;border:2px solid}
+#ampel.gruen{background:#E3F4EA;border-color:var(--green)}
+#ampel.gelb{background:var(--hilfe);border-color:var(--hilfe-rand)}
+#ampel.rot{background:#FDE8E2;border-color:var(--red)}
+#ampel .gross{font-size:1.25rem;display:block;margin-bottom:4px}
+#details{font-weight:400;margin:4px 0 0;padding-left:18px}
+.klein{font-size:.9rem;color:var(--muted)}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Baukasten-Check</h1>
+<p class="sub">Baue deine Schaltung hier mit den Steinen aus dem PHYWE-Kasten nach. Erst wenn die Ampel grün ist, darfst du das Netzgerät einschalten.</p>
+
+<div class="card">
+<div class="nr">1 · Stein wählen</div>
+<div class="werkzeuge" id="palette"></div>
+<div class="nr">2 · Was macht ein Tipp auf das Feld?</div>
+<div class="modus" id="modi">
+  <button data-m="setzen" class="gew">Stein setzen</button>
+  <button data-m="drehen">Drehen</button>
+  <button data-m="schalten">Schalter umlegen</button>
+  <button data-m="loeschen">Löschen</button>
+  <button id="leeren">Alles löschen</button>
+</div>
+<div id="feld"></div>
+<p class="klein">Tipp: Setze einen Stein, dann drehe ihn so, dass die weißen Leitungen zu den Nachbarsteinen passen.</p>
+</div>
+
+<div id="ampel" class="gelb"><span class="gross" id="ampeltitel">Noch nichts gebaut</span><span id="ampeltext">Setze die Steine so, wie sie bei euch auf dem Tisch liegen.</span><ul id="details"></ul></div>
+
+<script>
+// ---------- Steine ----------
+// Kanten: 0 = oben, 1 = rechts, 2 = unten, 3 = links (Grundstellung, vor dem Drehen)
+const STEINE = {
+  gerade:     {name:"Leitung gerade", kanten:[1,3]},
+  ecke:       {name:"Leitung Ecke",   kanten:[1,2]},
+  t:          {name:"Leitung T-Stück", kanten:[1,2,3]},
+  lampe:      {name:"Lampe", kanten:[1,3]},
+  schalter:   {name:"Schalter", kanten:[1,3]},
+  umschalter: {name:"Umschalter", kanten:[1,2,3]},     // gemeinsamer Anschluss links (3), Weg nach rechts (1) oder nach unten (2)
+  quelle:     {name:"Netzgerät-Anschluss", kanten:[1,3]} // links (3) = Pluspol, rechts (1) = Minuspol
+};
+const BREITE = 7, HOEHE = 5;
+let feld = Array(BREITE * HOEHE).fill(null); // {typ, dreh, zu}
+let wahl = "gerade", modus = "setzen";
+
+const BLAU = "#4E47B8", WEISS = "#FFFFFF";
+function steinSVG(st, leuchtet) {
+  const typ = st.typ, r = (st.dreh || 0) * 90;
+  const L = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${WEISS}" stroke-width="9" stroke-linecap="round"/>`;
+  let innen = "";
+  if (typ === "gerade") innen = L(0, 50, 100, 50);
+  if (typ === "ecke") innen = L(100, 50, 50, 50) + L(50, 50, 50, 100);
+  if (typ === "t") innen = L(0, 50, 100, 50) + L(50, 50, 50, 100);
+  if (typ === "lampe") {
+    innen = L(0, 50, 30, 50) + L(70, 50, 100, 50)
+      + (leuchtet ? `<circle cx="50" cy="50" r="30" fill="#FFE27A" opacity=".9"/>` : "")
+      + `<circle cx="50" cy="50" r="20" fill="${leuchtet ? "#FFF3B0" : BLAU}" stroke="${WEISS}" stroke-width="6"/>`
+      + `<line x1="37" y1="37" x2="63" y2="63" stroke="${leuchtet ? "#B07A00" : WEISS}" stroke-width="5"/><line x1="37" y1="63" x2="63" y2="37" stroke="${leuchtet ? "#B07A00" : WEISS}" stroke-width="5"/>`;
+  }
+  if (typ === "schalter") {
+    innen = L(0, 50, 30, 50) + L(70, 50, 100, 50) + `<circle cx="30" cy="50" r="5" fill="${WEISS}"/><circle cx="70" cy="50" r="5" fill="${WEISS}"/>`
+      + (st.zu ? L(30, 50, 70, 50) : L(30, 50, 66, 26));
+  }
+  if (typ === "umschalter") {
+    innen = L(0, 50, 30, 50) + L(70, 50, 100, 50) + L(50, 70, 50, 100) + `<circle cx="30" cy="50" r="5" fill="${WEISS}"/><circle cx="70" cy="50" r="5" fill="${WEISS}"/><circle cx="50" cy="70" r="5" fill="${WEISS}"/>`
+      + (st.zu ? L(30, 50, 50, 70) : L(30, 50, 70, 50));
+  }
+  if (typ === "quelle") {
+    innen = L(0, 50, 34, 50) + L(66, 50, 100, 50)
+      + `<circle cx="34" cy="50" r="11" fill="#C0392B" stroke="${WEISS}" stroke-width="3"/><circle cx="66" cy="50" r="11" fill="#2E64B0" stroke="${WEISS}" stroke-width="3"/>`;
+  }
+  // Beschriftung + und − bleibt waagerecht lesbar: nicht mitdrehen
+  let schrift = "";
+  if (typ === "quelle") {
+    const pos = [[34, 50], [66, 50]].map(([x, y]) => dreh(x, y, st.dreh || 0));
+    schrift = `<text x="${pos[0][0]}" y="${pos[0][1] + 6}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">+</text><text x="${pos[1][0]}" y="${pos[1][1] + 6}" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">−</text>`;
+  }
+  return `<svg viewBox="0 0 100 100"><rect x="3" y="3" width="94" height="94" rx="16" fill="${BLAU}"/><g transform="rotate(${r} 50 50)">${innen}</g>${schrift}</svg>`;
+}
+function dreh(x, y, d) { for (let i = 0; i < d; i++) { const nx = 100 - y, ny = x; x = nx; y = ny; } return [x, y]; }
+
+// ---------- Oberfläche ----------
+const palette = document.getElementById("palette");
+for (const [typ, s] of Object.entries(STEINE)) {
+  const b = document.createElement("button");
+  b.className = "stein" + (typ === wahl ? " gew" : ""); b.dataset.t = typ;
+  b.innerHTML = steinSVG({typ, dreh: 0, zu: false}) + s.name;
+  b.onclick = () => { wahl = typ; setModus("setzen"); document.querySelectorAll(".stein").forEach(x => x.classList.toggle("gew", x.dataset.t === typ)); };
+  palette.appendChild(b);
+}
+function setModus(m) { modus = m; document.querySelectorAll("#modi button[data-m]").forEach(x => x.classList.toggle("gew", x.dataset.m === m)); }
+document.querySelectorAll("#modi button[data-m]").forEach(b => b.onclick = () => setModus(b.dataset.m));
+document.getElementById("leeren").onclick = () => { if (confirm("Wirklich alle Steine löschen?")) { feld.fill(null); zeichne(); } };
+
+const feldEl = document.getElementById("feld");
+feldEl.style.gridTemplateColumns = `repeat(${BREITE}, 1fr)`;
+for (let i = 0; i < BREITE * HOEHE; i++) {
+  const z = document.createElement("div"); z.className = "zelle"; z.dataset.i = i;
+  z.onclick = () => tippe(i); feldEl.appendChild(z);
+}
+function tippe(i) {
+  const st = feld[i];
+  if (modus === "setzen") {
+    if (st && st.typ === wahl) st.dreh = (st.dreh + 1) % 4;             // gleicher Stein: drehen
+    else feld[i] = {typ: wahl, dreh: 0, zu: false};
+  } else if (!st) return;
+  else if (modus === "drehen") st.dreh = (st.dreh + 1) % 4;
+  else if (modus === "schalten") { if (st.typ === "schalter" || st.typ === "umschalter") st.zu = !st.zu; }
+  else if (modus === "loeschen") feld[i] = null;
+  zeichne();
+}
+
+// ---------- Elektrik ----------
+// Knoten = Kante zwischen zwei Zellen. Zelle (x, y): oben "h x y", unten "h x y+1", links "v x y", rechts "v x+1 y"
+function knoten(x, y, k) { return k === 0 ? `h${x},${y}` : k === 2 ? `h${x},${y + 1}` : k === 3 ? `v${x},${y}` : `v${x + 1},${y}`; }
+function wirk(st, k) { return (k + (st.dreh || 0)) % 4; }   // Grundkante → gedrehte Kante
+
+function bauteile(schalterStand) {
+  // liefert: drähte (Paare von Knoten), lampen [{a, b, i}], quelle {p, m}, alle Kanten pro Knoten
+  const draehte = [], lampen = [], quellen = [], belegt = {};
+  let s = 0;
+  feld.forEach((st, i) => {
+    if (!st) return;
+    const x = i % BREITE, y = Math.floor(i / BREITE);
+    const K = k => knoten(x, y, wirk(st, k));
+    STEINE[st.typ].kanten.forEach(k => { const n = K(k); (belegt[n] = belegt[n] || []).push(i); });
+    if (st.typ === "gerade") draehte.push([K(1), K(3)]);
+    if (st.typ === "ecke") draehte.push([K(1), K(2)]);
+    if (st.typ === "t") draehte.push([K(1), K(3)], [K(2), K(3)]);
+    if (st.typ === "lampe") lampen.push({a: K(3), b: K(1), i});
+    if (st.typ === "quelle") quellen.push({p: K(3), m: K(1), i});
+    if (st.typ === "schalter") { if (schalterStand ? schalterStand[s] : st.zu) draehte.push([K(1), K(3)]); s++; }
+    if (st.typ === "umschalter") { draehte.push((schalterStand ? schalterStand[s] : st.zu) ? [K(3), K(2)] : [K(3), K(1)]); s++; }
+  });
+  return {draehte, lampen, quellen, belegt};
+}
+function anzahlSchalter() { return feld.filter(st => st && (st.typ === "schalter" || st.typ === "umschalter")).length; }
+
+function rechne(stand) {
+  const {draehte, lampen, quellen} = bauteile(stand);
+  const eltern = {};
+  const f = n => { while (eltern[n] && eltern[n] !== n) n = eltern[n] = eltern[eltern[n]] || eltern[n]; return n; };
+  const u = (a, b) => { eltern[a] = eltern[a] || a; eltern[b] = eltern[b] || b; eltern[f(a)] = f(b); };
+  draehte.forEach(([a, b]) => u(a, b));
+  const q = quellen[0];
+  const P = f(q.p), M = f(q.m);
+  const kurz = P === M;
+  // Lampe leuchtet, wenn es einen Weg Pluspol → Lampe → Minuspol gibt (über Leitungen und andere Lampen)
+  const kanten = lampen.map(l => ({a: f(l.a), b: f(l.b), i: l.i}));
+  function erreicht(start, ohne, sperre) {
+    const besucht = new Set([start]), todo = [start];
+    if (start === sperre) return besucht;
+    while (todo.length) {
+      const v = todo.pop();
+      for (const k of kanten) {
+        if (k === ohne) continue;
+        for (const [x, y] of [[k.a, k.b], [k.b, k.a]]) if (x === v && y !== sperre && !besucht.has(y)) { besucht.add(y); todo.push(y); }
+      }
+    }
+    return besucht;
+  }
+  const an = new Set(), ueberbrueckt = new Set();
+  if (!kurz) for (const k of kanten) {
+    if (k.a === k.b) { ueberbrueckt.add(k.i); continue; }
+    const v1 = erreicht(P, k, k.b).has(k.a) && erreicht(k.b, k, k.a).has(M);
+    const v2 = erreicht(P, k, k.a).has(k.b) && erreicht(k.a, k, k.b).has(M);
+    if (v1 || v2) an.add(k.i);
+  }
+  return {kurz, an, ueberbrueckt};
+}
+
+function standText(stand) {
+  let s = 0; const t = [];
+  feld.forEach(st => { if (st && (st.typ === "schalter" || st.typ === "umschalter")) { s++; t.push(`${st.typ === "schalter" ? "Schalter" : "Umschalter"} ${s} ${st.typ === "schalter" ? (stand[s - 1] ? "zu" : "offen") : (stand[s - 1] ? "nach unten" : "geradeaus")}`); } });
+  return t.join(", ");
+}
+
+function pruefe() {
+  const titel = document.getElementById("ampeltitel"), text = document.getElementById("ampeltext"), det = document.getElementById("details"), amp = document.getElementById("ampel");
+  det.innerHTML = "";
+  const setze = (farbe, t1, t2, punkte = []) => { amp.className = farbe; titel.textContent = t1; text.textContent = t2; punkte.forEach(p => { const li = document.createElement("li"); li.textContent = p; det.appendChild(li); }); };
+  if (!feld.some(Boolean)) return {an: new Set()}, setze("gelb", "Noch nichts gebaut", "Setze die Steine so, wie sie bei euch auf dem Tisch liegen.");
+  const {quellen, belegt} = bauteile(null);
+  if (quellen.length === 0) { setze("gelb", "Es fehlt der Netzgerät-Anschluss", "Setze den Stein „Netzgerät-Anschluss“ ein – dort kommen die beiden Kabel vom Netzgerät hin."); return new Set(); }
+  if (quellen.length > 1) { setze("rot", "Nur ein Netzgerät-Anschluss!", "Ihr habt nur ein Netzgerät. Löscht die anderen Anschluss-Steine."); return new Set(); }
+  const n = anzahlSchalter();
+  const kurzBei = [], leuchtetIrgendwann = new Set();
+  for (let c = 0; c < (1 << n); c++) {
+    const stand = Array.from({length: n}, (_, j) => !!(c >> j & 1));
+    const r = rechne(stand);
+    if (r.kurz) kurzBei.push(stand); else r.an.forEach(i => leuchtetIrgendwann.add(i));
+  }
+  const jetzt = rechne(null);
+  const offen = Object.entries(belegt).filter(([k, v]) => v.length === 1).length;
+  const lampenIdx = feld.map((st, i) => st && st.typ === "lampe" ? i : -1).filter(i => i >= 0);
+  if (kurzBei.length) {
+    setze("rot", "STOPP – Kurzschluss!", "Plus- und Minuspol sind ohne Lampe verbunden. So nicht einschalten! Verändert die Schaltung.",
+      n ? kurzBei.slice(0, 3).map(s => "Kurzschluss bei: " + standText(s)) : []);
+    return jetzt.an;
+  }
+  if (lampenIdx.length === 0) { setze("gelb", "Es fehlt eine Lampe", "Ohne Lampe gibt es keinen sinnvollen Stromkreis."); return jetzt.an; }
+  const nie = lampenIdx.filter(i => !leuchtetIrgendwann.has(i));
+  if (leuchtetIrgendwann.size === 0) {
+    setze("gelb", "Der Stromkreis ist nicht geschlossen", "Die Lampe leuchtet bei keiner Schalterstellung. Prüft: Führt von Plus ein Weg durch die Lampe zurück zu Minus? Passen die Leitungen der Nachbarsteine zusammen?",
+      offen ? [`${offen} Leitungsende(n) zeigen ins Leere – dreht die Steine.`] : []);
+    return jetzt.an;
+  }
+  const punkte = [];
+  if (nie.length) punkte.push(`${nie.length} Lampe(n) leuchten nie – sie sind nicht richtig im Kreis oder überbrückt.`);
+  if (offen) punkte.push(`${offen} Leitungsende(n) zeigen ins Leere. Das ist ungefährlich, aber prüft, ob ihr es so wolltet.`);
+  punkte.push("Probiert die Schalter im Modus „Schalter umlegen“ aus: Welche Lampe leuchtet wann?");
+  setze("gruen", "Grünes Licht – ihr dürft einschalten!", "Kein Kurzschluss, die Lampe leuchtet. Baut genau diese Schaltung auf und schaltet das Netzgerät ein.", punkte);
+  return jetzt.an;
+}
+
+function zeichne() {
+  const an = pruefe() || new Set();
+  document.querySelectorAll(".zelle").forEach(z => { const st = feld[z.dataset.i]; z.innerHTML = st ? steinSVG(st, an.has && an.has(+z.dataset.i)) : ""; });
+  try { localStorage.setItem("baukasten", JSON.stringify(feld)); } catch (e) {}
+}
+try { const g = JSON.parse(localStorage.getItem("baukasten")); if (Array.isArray(g) && g.length === feld.length) feld = g; } catch (e) {}
+zeichne();
+</script>
+</div></body></html>
