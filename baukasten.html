@@ -6,21 +6,36 @@
 <title>Baukasten-Check</title>
 <link rel="stylesheet" href="style.css">
 <style>
+html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,.zelle{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wrap{max-width:1180px}
 .werkzeuge{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .stein{border:2px solid var(--line);background:#fff;border-radius:12px;padding:4px;width:84px;min-height:96px;display:flex;flex-direction:column;align-items:center;font-size:.78rem;line-height:1.15;color:var(--ink)}
 .stein svg{width:62px;height:62px}
 .stein.gew{border-color:var(--blue);background:#EEF4FC;box-shadow:0 0 0 2px var(--blue)}
-.modus{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
-.modus button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;min-height:44px}
-.modus button.gew{border-color:var(--ink);background:var(--ink);color:#fff}
+.leiste{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 4px;min-height:56px}
+.leiste button{border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:12px;padding:8px 16px;min-height:52px;font-weight:700;font-size:1.05rem}
+.leiste button.haupt{background:var(--ink);color:#fff}
+.leiste button.weg{border-color:var(--red);color:var(--red)}
+.leiste .hinweis{color:var(--muted);font-size:.95rem}
+#leeren{border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;min-height:44px;color:var(--muted)}
+.zelle.aktiv{outline:4px solid #F2A900;outline-offset:-3px;border-radius:12px;z-index:1}
+.arbeit{display:block}
+#feld{width:100%;margin:0 auto}
+@media (min-width:900px){
+  .arbeit{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:start}
+  .werkzeuge{display:grid;grid-template-columns:1fr 1fr}
+  .stein{width:auto}
+  #feld{max-width:max(480px, calc((100vh - 360px) * 7 / 5))}
+}
 #feld{display:grid;gap:0;background:#EDEFF4;border:2px solid var(--line);border-radius:14px;padding:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.zelle{aspect-ratio:1;position:relative;border:1px dashed #D3D8E2}
+.zelle{aspect-ratio:1;position:relative;border:1px dashed #D3D8E2;cursor:pointer}
 .zelle svg{position:absolute;inset:0;width:100%;height:100%}
-#ampel{border-radius:14px;padding:12px 16px;margin:12px 0;font-weight:600;border:2px solid}
+#ampel{border-radius:14px;padding:10px 16px;margin:12px 0;font-weight:600;border:2px solid;position:sticky;bottom:8px;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 #ampel.gruen{background:#E3F4EA;border-color:var(--green)}
 #ampel.gelb{background:var(--hilfe);border-color:var(--hilfe-rand)}
 #ampel.rot{background:#FDE8E2;border-color:var(--red)}
-#ampel .gross{font-size:1.25rem;display:block;margin-bottom:4px}
+#ampel .gross{font-size:1.2rem;display:block;margin-bottom:2px}
 #details{font-weight:400;margin:4px 0 0;padding-left:18px}
 .klein{font-size:.9rem;color:var(--muted)}
 </style>
@@ -29,19 +44,17 @@
 <h1>Baukasten-Check</h1>
 <p class="sub">Baue deine Schaltung hier mit den Steinen aus dem PHYWE-Kasten nach. Erst wenn die Ampel grün ist, darfst du das Netzgerät einschalten.</p>
 
-<div class="card">
+<div class="card arbeit">
+<div>
 <div class="nr">1 · Stein wählen</div>
 <div class="werkzeuge" id="palette"></div>
-<div class="nr">2 · Was macht ein Tipp auf das Feld?</div>
-<div class="modus" id="modi">
-  <button data-m="setzen" class="gew">Stein setzen</button>
-  <button data-m="drehen">Drehen</button>
-  <button data-m="schalten">Schalter umlegen</button>
-  <button data-m="loeschen">Löschen</button>
-  <button id="leeren">Alles löschen</button>
+<button id="leeren">Alles löschen</button>
 </div>
+<div>
+<div class="nr">2 · Leeres Feld antippen = Stein setzen · Stein antippen = drehen, umlegen, löschen</div>
+<div class="leiste" id="leiste"></div>
 <div id="feld"></div>
-<p class="klein">Tipp: Setze einen Stein, dann drehe ihn so, dass die weißen Leitungen zu den Nachbarsteinen passen.</p>
+</div>
 </div>
 
 <div id="ampel" class="gelb"><span class="gross" id="ampeltitel">Noch nichts gebaut</span><span id="ampeltext">Setze die Steine so, wie sie bei euch auf dem Tisch liegen.</span><ul id="details"></ul></div>
@@ -55,12 +68,12 @@ const STEINE = {
   t:          {name:"Leitung T-Stück", kanten:[1,2,3]},
   lampe:      {name:"Lampe", kanten:[1,3]},
   schalter:   {name:"Schalter", kanten:[1,3]},
-  umschalter: {name:"Umschalter", kanten:[1,2,3]},     // gemeinsamer Anschluss unten (2), Weg 1 nach links (3), Weg 2 nach rechts (1)
+  umschalter: {name:"Umschalter", kanten:[0,2,3]},     // wie PHYWE 05602-02: gemeinsamer Anschluss links (3), Weg 1 oben (0), Weg 2 unten (2)
   quelle:     {name:"Netzgerät-Anschluss", kanten:[1,3]} // links (3) = Pluspol, rechts (1) = Minuspol
 };
 const BREITE = 7, HOEHE = 5;
 let feld = Array(BREITE * HOEHE).fill(null); // {typ, dreh, zu}
-let wahl = "gerade", modus = "setzen";
+let wahl = "gerade";
 
 const BLAU = "#4E47B8", WEISS = "#FFFFFF";
 function steinSVG(st, leuchtet) {
@@ -81,9 +94,14 @@ function steinSVG(st, leuchtet) {
       + (st.zu ? L(30, 50, 70, 50) : L(30, 50, 66, 26));
   }
   if (typ === "umschalter") {
-    innen = L(0, 40, 28, 40) + L(72, 40, 100, 40) + L(50, 72, 50, 100)
-      + `<circle cx="28" cy="40" r="5" fill="${WEISS}"/><circle cx="72" cy="40" r="5" fill="${WEISS}"/><circle cx="50" cy="72" r="5" fill="${WEISS}"/>`
-      + (st.zu ? L(50, 72, 70, 44) : L(50, 72, 30, 44));
+    // weiße Streifen wie auf dem Stein: links bis zur Mitte, oben und unten bis kurz vor die Mitte
+    const S = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${WEISS}" stroke-width="9"/>`;
+    const ziel = st.zu ? 72 : 28;                       // Weg 2 (unten) oder Weg 1 (oben)
+    innen = S(0, 50, 50, 50) + S(50, 0, 50, 26) + S(50, 100, 50, 74) + S(50, 50, 66, 50)   // kurzer Stummel nach rechts wie auf dem Stein
+      + `<line x1="50" y1="50" x2="50" y2="${ziel}" stroke="#FFE27A" stroke-width="7"/>`   // Verbindung, die gerade besteht
+      + `<circle cx="50" cy="50" r="11" fill="#D9DDE3" stroke="#8A94A6" stroke-width="2"/>`      // Kippschalter (Metallring)
+      + `<line x1="50" y1="50" x2="50" y2="${st.zu ? 66 : 34}" stroke="#1F2A44" stroke-width="6" stroke-linecap="round"/>`
+      + `<circle cx="50" cy="${st.zu ? 66 : 34}" r="4.5" fill="#1F2A44"/>`;
   }
   if (typ === "quelle") {
     innen = L(0, 50, 34, 50) + L(66, 50, 100, 50)
@@ -105,12 +123,28 @@ for (const [typ, s] of Object.entries(STEINE)) {
   const b = document.createElement("button");
   b.className = "stein" + (typ === wahl ? " gew" : ""); b.dataset.t = typ;
   b.innerHTML = steinSVG({typ, dreh: 0, zu: false}) + s.name;
-  b.onclick = () => { wahl = typ; setModus("setzen"); document.querySelectorAll(".stein").forEach(x => x.classList.toggle("gew", x.dataset.t === typ)); };
+  b.onclick = () => { wahl = typ; aktiv = -1; leiste(); document.querySelectorAll(".stein").forEach(x => x.classList.toggle("gew", x.dataset.t === typ)); };
   palette.appendChild(b);
 }
-function setModus(m) { modus = m; document.querySelectorAll("#modi button[data-m]").forEach(x => x.classList.toggle("gew", x.dataset.m === m)); }
-document.querySelectorAll("#modi button[data-m]").forEach(b => b.onclick = () => setModus(b.dataset.m));
-document.getElementById("leeren").onclick = () => { if (confirm("Wirklich alle Steine löschen?")) { feld.fill(null); zeichne(); } };
+let aktiv = -1;   // angetippter Stein
+const leisteEl = document.getElementById("leiste");
+function knopf(text, fn, klasse = "") { const b = document.createElement("button"); b.textContent = text; b.className = klasse; b.onclick = fn; leisteEl.appendChild(b); }
+function leiste() {
+  leisteEl.innerHTML = "";
+  document.querySelectorAll(".zelle").forEach(z => z.classList.toggle("aktiv", +z.dataset.i === aktiv));
+  const st = feld[aktiv];
+  if (aktiv < 0 || !st) { leisteEl.innerHTML = `<span class="hinweis">Gewählt: <b>${STEINE[wahl].name}</b>. Tippe auf ein leeres Feld, um ihn zu setzen.</span>`; return; }
+  knopf("↻ Drehen", () => { st.dreh = (st.dreh + 1) % 4; zeichne(); }, "haupt");
+  if (st.typ === "schalter") knopf(st.zu ? "Schalter öffnen" : "Schalter schließen", () => { st.zu = !st.zu; zeichne(); }, "haupt");
+  if (st.typ === "umschalter") knopf(st.zu ? "Umlegen auf Weg 1" : "Umlegen auf Weg 2", () => { st.zu = !st.zu; zeichne(); }, "haupt");
+  knopf("✕ Löschen", () => { feld[aktiv] = null; aktiv = -1; zeichne(); }, "weg");
+  knopf("Fertig", () => { aktiv = -1; leiste(); });
+}
+let leerenBereit = false;
+document.getElementById("leeren").onclick = e => {      // zweimal tippen statt confirm()-Dialog
+  if (!leerenBereit) { leerenBereit = true; e.target.textContent = "Wirklich? Nochmal tippen"; setTimeout(() => { leerenBereit = false; e.target.textContent = "Alles löschen"; }, 3000); return; }
+  leerenBereit = false; e.target.textContent = "Alles löschen"; feld.fill(null); aktiv = -1; zeichne();
+};
 
 const feldEl = document.getElementById("feld");
 feldEl.style.gridTemplateColumns = `repeat(${BREITE}, 1fr)`;
@@ -120,13 +154,10 @@ for (let i = 0; i < BREITE * HOEHE; i++) {
 }
 function tippe(i) {
   const st = feld[i];
-  if (modus === "setzen") {
-    if (st && st.typ === wahl) st.dreh = (st.dreh + 1) % 4;             // gleicher Stein: drehen
-    else feld[i] = {typ: wahl, dreh: 0, zu: false};
-  } else if (!st) return;
-  else if (modus === "drehen") st.dreh = (st.dreh + 1) % 4;
-  else if (modus === "schalten") { if (st.typ === "schalter" || st.typ === "umschalter") st.zu = !st.zu; }
-  else if (modus === "loeschen") feld[i] = null;
+  if (!st) { feld[i] = {typ: wahl, dreh: 0, zu: false}; aktiv = i; }   // leeres Feld: setzen und gleich auswählen (zum Drehen)
+  else if (aktiv === i && (st.typ === "schalter" || st.typ === "umschalter")) st.zu = !st.zu;   // nochmal antippen: umlegen
+  else if (aktiv === i) st.dreh = (st.dreh + 1) % 4;                   // nochmal antippen: drehen
+  else aktiv = i;
   zeichne();
 }
 
@@ -150,7 +181,7 @@ function bauteile(schalterStand) {
     if (st.typ === "lampe") lampen.push({a: K(3), b: K(1), i});
     if (st.typ === "quelle") quellen.push({p: K(3), m: K(1), i});
     if (st.typ === "schalter") { if (schalterStand ? schalterStand[s] : st.zu) draehte.push([K(1), K(3)]); s++; }
-    if (st.typ === "umschalter") { draehte.push((schalterStand ? schalterStand[s] : st.zu) ? [K(2), K(1)] : [K(2), K(3)]); s++; }
+    if (st.typ === "umschalter") { draehte.push((schalterStand ? schalterStand[s] : st.zu) ? [K(3), K(2)] : [K(3), K(0)]); s++; }
   });
   return {draehte, lampen, quellen, belegt};
 }
@@ -191,7 +222,7 @@ function rechne(stand) {
 
 function standText(stand) {
   let s = 0; const t = [];
-  feld.forEach(st => { if (st && (st.typ === "schalter" || st.typ === "umschalter")) { s++; t.push(`${st.typ === "schalter" ? "Schalter" : "Umschalter"} ${s} ${st.typ === "schalter" ? (stand[s - 1] ? "zu" : "offen") : (stand[s - 1] ? "rechts" : "links")}`); } });
+  feld.forEach(st => { if (st && (st.typ === "schalter" || st.typ === "umschalter")) { s++; t.push(`${st.typ === "schalter" ? "Schalter" : "Umschalter"} ${s} ${st.typ === "schalter" ? (stand[s - 1] ? "zu" : "offen") : (stand[s - 1] ? "auf Weg 2" : "auf Weg 1")}`); } });
   return t.join(", ");
 }
 
@@ -228,7 +259,7 @@ function pruefe() {
   const punkte = [];
   if (nie.length) punkte.push(`${nie.length} Lampe(n) leuchten nie – sie sind nicht richtig im Kreis oder überbrückt.`);
   if (offen) punkte.push(`${offen} Leitungsende(n) zeigen ins Leere. Das ist ungefährlich, aber prüft, ob ihr es so wolltet.`);
-  punkte.push("Probiert die Schalter im Modus „Schalter umlegen“ aus: Welche Lampe leuchtet wann?");
+  punkte.push("Tippt die Schalter an und legt sie um: Wann leuchtet die Lampe?");
   setze("gruen", "Grünes Licht – ihr dürft einschalten!", "Kein Kurzschluss, die Lampe leuchtet. Baut genau diese Schaltung auf und schaltet das Netzgerät ein.", punkte);
   return jetzt.an;
 }
@@ -236,18 +267,19 @@ function pruefe() {
 function zeichne() {
   const an = pruefe() || new Set();
   document.querySelectorAll(".zelle").forEach(z => { const st = feld[z.dataset.i]; z.innerHTML = st ? steinSVG(st, an.has && an.has(+z.dataset.i)) : ""; });
+  leiste();
   if (!vorlage) try { localStorage.setItem("baukasten", JSON.stringify(feld)); } catch (e) {}
 }
 const VORLAGEN = {
   // Treppenhaus (Wechselschaltung): zwei Umschalter, zwei Wege dazwischen, Lampe rechts, Netzgerät unten
-  treppenhaus: [[0,1,"ecke",0],[1,1,"umschalter",1],[1,0,"ecke",0],[2,0,"gerade",0],[3,0,"ecke",1],[1,2,"ecke",3],[2,2,"gerade",0],[3,2,"ecke",2],
-    [3,1,"umschalter",3],[4,1,"ecke",1],[4,2,"lampe",1],[4,3,"ecke",2],[3,3,"gerade",0],[2,3,"quelle",0],[1,3,"gerade",0],[0,3,"ecke",3],[0,2,"gerade",1]]
+  treppenhaus: [[0,1,"ecke",0],[1,1,"umschalter",0],[1,0,"ecke",0],[2,0,"gerade",0],[3,0,"ecke",1],[1,2,"ecke",3],[2,2,"gerade",0],[3,2,"ecke",2],
+    [3,1,"umschalter",2],[4,1,"ecke",1],[4,2,"lampe",1],[4,3,"ecke",2],[3,3,"gerade",0],[2,3,"quelle",0],[1,3,"gerade",0],[0,3,"ecke",3],[0,2,"gerade",1]]
 };
 const vorlage = new URLSearchParams(location.search).get("vorlage");
 if (vorlage && VORLAGEN[vorlage]) {
   VORLAGEN[vorlage].forEach(([x, y, typ, d]) => feld[y * BREITE + x] = {typ, dreh: d, zu: false});
   const h = document.createElement("p"); h.className = "sub";
-  h.innerHTML = "<b>Bauanleitung Treppenhaus:</b> So liegen die Steine. Legt sie genauso auf den Tisch. Probiert im Modus „Schalter umlegen“ aus: Mit jedem Umschalter könnt ihr die Lampe ein- und ausschalten.";
+  h.innerHTML = "<b>Bauanleitung Treppenhaus:</b> So liegen die Steine. Legt sie genauso auf den Tisch. Tippt einen Umschalter an und legt ihn um: Mit jedem Umschalter könnt ihr die Lampe ein- und ausschalten.";
   document.querySelector("h1").after(h);
 } else {
   try { const g = JSON.parse(localStorage.getItem("baukasten")); if (Array.isArray(g) && g.length === feld.length) feld = g; } catch (e) {}
