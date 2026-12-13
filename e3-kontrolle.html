@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontrolle E3 – Fahrradlicht</title><link rel="stylesheet" href="style.css"></head><body><div class="wrap">
+<h1>Kontrolle E3: Fahrradlicht</h1>
+<p class="sub">Löse zuerst alles auf deiner OneNote-Seite. Gib dann hier deine Antworten ein. Falsches verbesserst du auf der Seite in Grün.</p>
+<div class="material"><img src="img/e3b_fahrradlicht.png" alt="Geöffnetes Fahrrad-Akkulicht: Akku, Schalter (Druckknopf, aus), Lämpchen, Drähte" width="430"></div>
+<div id="aufgaben"></div><div id="uebersicht"></div></div>
+<script src="engine.js"></script><script>
+starte({titel:"Kontrolle E3 Fahrradlicht",aufgaben:[
+ {id:"a",nr:"a)",typ:"tab",text:"Welches Schaltzeichen gehört zu welchem Teil? <br><img src='img/e3b_symbole.png' alt='Schaltzeichen A bis F' style='width:100%;max-width:470px'>",spalten:["A","B","C","D","E","F"],
+  zeilen:[["Akku",3],["Schalter (so wie im Bild)",4],["Lämpchen",1],["Draht",5]],
+  tipp:"Akku = Batterie (langer und kurzer Strich). Der Schalter im Bild ist aus – also offen.",
+  loesung:"Akku D (Batterie) · Schalter E (offen, das Licht ist aus) · Lämpchen B · Draht F (Leitung). Übrig: A Netzgerät, C Schalter geschlossen."},
+ {id:"b",nr:"b)",typ:"mc",text:"Beim Schaltzeichen des Akkus ist der Pluspol …",opts:["der lange, dünne Strich","der kurze, dicke Strich"],richtig:0,
+  tipp:"Schau in den Merkkasten von 3a: Was steht unter dem Schaltzeichen der Batterie?"},
+ {id:"c",nr:"c)",typ:"mc",text:"Welcher Schaltplan passt zum Fahrradlicht? <br><img src='img/e3b_auswahl.png' alt='Drei Schaltpläne A, B, C' style='width:100%;max-width:470px'>",opts:["Plan A","Plan B","Plan C"],richtig:0,
+  tipp:"Prüfe zwei Dinge: Woher kommt die Energie beim Fahrradlicht? Hat das Fahrradlicht einen Schalter?",
+  loesung:"Plan A: Akku (Batterie), Schalter offen, Lampe. Plan B hat ein Netzgerät statt des Akkus, bei Plan C fehlt der Schalter."},
+ {id:"d",nr:"d)",typ:"tab",text:"Leuchtet die Lampe – oder gibt es einen Kurzschluss? <br><img src='img/e3b_leuchtet.png' alt='Vier Schaltpläne 1 bis 4' style='width:100%;max-width:380px'>",spalten:["leuchtet","leuchtet nicht","Kurzschluss"],
+  zeilen:[["Plan 1",0],["Plan 2",1],["Plan 3",2],["Plan 4",0]],
+  tipp:"Finger-Test: Fahre vom Pluspol los. Ist ein Schalter offen, kommst du nicht weiter. Kommst du zum Minuspol, ohne durch die Lampe zu gehen, ist es ein Kurzschluss.",
+  loesung:"1: Schalter geschlossen → leuchtet. 2: Ein Schalter ist offen → leuchtet nicht. 3: Der geschlossene Schalter in der Mitte verbindet Plus und Minus ohne Lampe → Kurzschluss. 4: Beide Schalter geschlossen → leuchtet."},
+ {id:"e",nr:"e)",typ:"tab",text:"Welche Regeln hat Noah nicht eingehalten? <br><img src='img/e3b_noah.png' alt='Noahs Schaltplan' style='width:100%;max-width:260px'>",spalten:["nicht eingehalten","eingehalten"],
+  zeilen:[["Regel 1: nur waagerecht und senkrecht",0],["Regel 2: Bauteile nie in die Ecken",1],["Regel 3: keine Lücken",1],["Regel 4: nur vereinbarte Schaltzeichen",0]],
+  tipp:"Schau dir die rechte Leitung an. Und: Wie ist die Lampe gezeichnet?",
+  loesung:"Regel 1: Die rechte Leitung ist schräg. Regel 4: Die Lampe ist als Bild gezeichnet statt mit dem Schaltzeichen."},
+ {id:"f",nr:"f)",typ:"offen",text:"Ben sagt: „Der Schalter muss am Pluspol sitzen, weil der Strom dort losgeht.“ Hat Ben recht? Begründe.",
+  loesung:"Ben hat nicht recht. Der Schalter unterbricht den Stromkreis, egal an welcher Stelle er sitzt. Ist er offen, ist der Kreis nicht geschlossen und das Lämpchen ist aus. Das hat Plan B gezeigt: Jeder der beiden Schalter konnte die Lampe ausschalten."},
+ {id:"g",nr:"g)",typ:"offen",text:"Schon fertig? Schaltplan des Innenlichts im Auto bei geöffneter Tür.",
+  loesung:"Batterie, Schalter und Lampe in einem Rechteck. Weil die Tür offen ist, ist der Türschalter geschlossen: Schaltzeichen „Schalter geschlossen“. Die Lampe leuchtet."}
+]});
+</script></body></html>

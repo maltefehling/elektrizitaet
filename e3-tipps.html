@@ -1,12 +1,34 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>E3 Hilfen – Treppenhaus</title><link rel="stylesheet" href="style.css">
+<title>E3 Hilfen</title><link rel="stylesheet" href="style.css">
 <style>
 .tipp{scroll-margin-top:12px}.tipp h2{font-size:1.15rem;color:#7B4FA8;margin:0 0 6px}
 .tipp img{width:100%;max-width:560px;height:auto;display:block;margin:8px auto;border:1px solid #E2E6EE;border-radius:8px}
 .tipp ol li{margin:6px 0}
+details{border:2px solid #D9C7E8;border-radius:10px;margin:8px 0;background:#fff}details[open]{background:#FAF6FD}
+summary{cursor:pointer;font-weight:700;padding:10px 12px;color:#5B3A82;min-height:44px;list-style:none}summary::-webkit-details-marker{display:none}
+summary::before{content:"＋ ";color:#7B4FA8}details[open] summary::before{content:"－ "}
+details ul{margin:0 12px 10px 4px;padding-left:1.2em}details li{margin:4px 0}
+.check li{list-style:none;margin-left:-1.2em}.check li::before{content:"☐ ";color:#7B4FA8}.satz li{font-style:italic}
+
 </style></head><body><div class="wrap">
-<h1 style="color:#7B4FA8">Hilfe Treppenhaus-Rätsel – E3</h1>
-<p class="sub">Versuch es zuerst selbst. Diese Seite zeigt dir den Schaltplan – bauen musst du ihn selbst.</p>
+<h1 style="color:#7B4FA8">Hilfen – E3</h1>
+<p class="sub">Versuch es zuerst selbst. Wenn du nicht weiterkommst: erst Stufe 1, dann Stufe 2.</p>
+<div class="card tipp" id="ben"><h2>f) Hat Ben recht?</h2>
+<details><summary>Stufe 1: Checkliste – was muss in deine Antwort?</summary><ul class="check">
+<li>Ich kreuze an, ob Ben recht hat.</li>
+<li>Ich schreibe, was ein offener Schalter mit dem Stromkreis macht.</li>
+<li>Ich schreibe, ob es dabei auf die Stelle im Kreis ankommt – und nenne Plan B aus 3a als Beweis.</li></ul></details>
+<details><summary>Stufe 2: Satzanfänge</summary><ul class="satz">
+<li>Ben hat …, denn ein offener Schalter …</li><li>Dabei ist es egal, ob …</li><li>Bei Plan B aus 3a konnte …</li></ul>
+<p class="klein" style="margin:0 12px 10px">Wörter: unterbricht · Stromkreis · geschlossen · egal · jeder Schalter</p></details>
+<details><summary>Stufe 3: Ein Vergleich</summary><ul>
+<li>Stell dir einen Rundweg im Park vor. Eine Schranke sperrt ihn. Ist es wichtig, ob die Schranke am Anfang, in der Mitte oder am Ende des Rundwegs steht – kann man noch ganz herumgehen?</li></ul></details></div>
+<div class="card tipp" id="auto"><h2>g) Innenlicht im Auto</h2>
+<details><summary>Tipp 1: Welche Bauteile?</summary><ul>
+<li>Du brauchst drei Schaltzeichen: Batterie, Schalter und Lampe – alle in einem Rechteck (Regeln 1–4).</li></ul></details>
+<details><summary>Tipp 2: Offen oder geschlossen?</summary><ul>
+<li>Die Tür ist <b>offen</b>. Lies im Material nach: Wie ist der Türschalter dann? Nimm das passende Schaltzeichen aus dem Merkkasten von 3a.</li></ul></details></div>
+
 <div class="card tipp" id="treppenhaus"><h2>★★ Der Schaltplan vom Treppenhaus</h2>
 <img src="img/e3_treppenhaus.png" alt="Schaltplan Wechselschaltung: Netzgerät und Lampe unten, links und rechts je ein Umschalter, dazwischen zwei Wege">
 <ol>
